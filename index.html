@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherNetwork - Decryption Fix</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --success: #10b981;
+            --success-hover: #059669;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            background: var(--card);
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        header { text-align: center; margin-bottom: 30px; }
+        h1 { font-weight: 700; color: var(--primary); letter-spacing: -1px; margin-bottom: 5px; }
+        .subtitle { color: var(--text-muted); font-size: 0.9rem; }
+
+        .key-info {
+            background: #eef2ff;
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 5px solid var(--primary);
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shift-badge {
+            background: var(--primary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) { .grid-layout { grid-template-columns: 1fr; } }
+
+        label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        textarea {
+            width: 100%;
+            height: 180px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            font-family: 'Courier New', Courier, monospace;
+            resize: none;
+            background: #fcfcfc;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.08);
+        }
+
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 20px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-encrypt { background: var(--primary); color: white; }
+        .btn-encrypt:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+        .btn-decrypt { background: var(--success); color: white; }
+        .btn-decrypt:hover { background: var(--success-hover); transform: translateY(-1px); }
+
+        .btn-tool {
+            background: #f1f5f9;
+            color: var(--text-main);
+            font-size: 0.8rem;
+            padding: 8px;
+        }
+        .btn-tool:hover { background: var(--border); }
+
+        .status-tag {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-left: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🔐 CipherNetwork</h1>
+        <p class="subtitle">Alat Dekripsi & Enkripsi Berbasis Alamat Jaringan</p>
+    </header>
+
+    <div class="key-info">
+        <div>
+            <p style="font-weight: 600; color: var(--primary);">Kalkulasi Shift Otomatis</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Nilai kunci diambil dari total digit IP/MAC mod 26</p>
+        </div>
+        <div class="shift-badge" id="shiftDisplay">0</div>
+    </div>
+
+    <div class="grid-layout">
+        <!-- Input Area -->
+        <div>
+            <label>Teks Sumber</label>
+            <textarea id="inputText" placeholder="Ketik pesan atau unggah file..."></textarea>
+            
+            <div style="margin-top: 20px;">
+                <label>Kunci (IP atau MAC Address)</label>
+                <input type="text" id="keyInput" placeholder="Contoh: 192.168.1.1 atau 00-B0-D0..." oninput="updateShift()">
+                
+                <label>Atau Unggah File (.txt)</label>
+                <input type="file" id="fileInput" accept=".txt">
+            </div>
+
+            <div class="button-group">
+                <button class="btn-encrypt" onclick="execute(false)">🔒 Enkripsi</button>
+                <button class="btn-decrypt" onclick="execute(true)">🔓 Dekripsi</button>
+            </div>
+        </div>
+
+        <!-- Output Area -->
+        <div>
+            <label>Hasil <span id="modeStatus" class="status-tag"></span></label>
+            <textarea id="outputText" readonly placeholder="Hasil akan muncul di sini..."></textarea>
+            
+            <div class="button-group">
+                <button class="btn-tool" onclick="copyText()">📋 Salin</button>
+                <button class="btn-tool" onclick="downloadText()">📥 Simpan</button>
+                <button class="btn-tool" onclick="swapText()">🔄 Gunakan Hasil</button>
+            </div>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 15px; text-align: center;">
+                Tips: Gunakan tombol <b>Gunakan Hasil</b> untuk memindahkan hasil dekripsi ke kolom input agar bisa diproses kembali.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Logika Ekstraksi Angka dari IP/MAC
+    function getShift(key) {
+        if (!key) return 0;
+        // Mencari semua blok angka (baik desimal IP maupun hex MAC)
+        let parts = key.match(/[0-9a-fA-F]+/g);
+        let sum = 0;
+        if (parts) {
+            parts.forEach(p => {
+                // Jika mengandung huruf A-F, anggap Hex (MAC), jika tidak desimal (IP)
+                let isHex = /[a-fA-F]/.test(p);
+                sum += parseInt(p, isHex ? 16 : 10);
+            });
+        }
+        return sum % 26;
+    }
+
+    function updateShift() {
+        document.getElementById("shiftDisplay").innerText = getShift(document.getElementById("keyInput").value);
+    }
+
+    // 2. Logika Utama Caesar Cipher (Matematika Presisi)
+    function caesar(text, shift) {
+        return text.split("").map(char => {
+            let code = char.charCodeAt(0);
+            
+            // Huruf Besar
+            if (code >= 65 && code <= 90) {
+                return String.fromCharCode(((code - 65 + shift) % 26 + 26) % 26 + 65);
+            }
+            // Huruf Kecil
+            if (code >= 97 && code <= 122) {
+                return String.fromCharCode(((code - 97 + shift) % 26 + 26) % 26 + 97);
+            }
+            // Selain huruf tidak berubah (Spasi, Titik, dsb)
+            return char;
+        }).join("");
+    }
+
+    // 3. Fungsi Eksekusi
+    function execute(isDecrypt) {
+        const text = document.getElementById("inputText").value;
+        const key = document.getElementById("keyInput").value;
+        const statusTag = document.getElementById("modeStatus");
+
+        if (!text || !key) {
+            alert("Isi teks dan kunci jaringan terlebih dahulu!");
+            return;
+        }
+
+        let shift = getShift(key);
+        
+        // JIKA DEKRIPSI: Geser ke arah sebaliknya (Negatif)
+        if (isDecrypt) {
+            shift = -shift;
+            statusTag.innerText = "DEKRIPSI BERHASIL";
+            statusTag.style.display = "inline";
+            statusTag.style.background = "#d1fae5";
+            statusTag.style.color = "#065f46";
+        } else {
+            statusTag.innerText = "ENKRIPSI BERHASIL";
+            statusTag.style.display = "inline";
+            statusTag.style.background = "#e0e7ff";
+            statusTag.style.color = "#3730a3";
+        }
+
+        document.getElementById("outputText").value = caesar(text, shift);
+    }
+
+    // 4. Fungsi Utility (Salin, Download, Swap)
+    function copyText() {
+        const el = document.getElementById("outputText");
+        el.select();
+        document.execCommand("copy");
+        alert("Teks disalin!");
+    }
+
+    function swapText() {
+        const out = document.getElementById("outputText").value;
+        if (out) {
+            document.getElementById("inputText").value = out;
+            document.getElementById("outputText").value = "";
+            document.getElementById("modeStatus").style.display = "none";
+        }
+    }
+
+    function downloadText() {
+        const text = document.getElementById("outputText").value;
+        if (!text) return;
+        const blob = new Blob([text], {type: "text/plain"});
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "hasil_cipher.txt";
+        a.click();
+    }
+
+    // Handler File
+    document.getElementById("fileInput").addEventListener("change", function(e) {
+        const reader = new FileReader();
+        reader.onload = (event) => document.getElementById("inputText").value = event.target.result;
+        reader.readAsText(e.target.files[0]);
+    });
+</script>
+
+</body>
+</html>
